@@ -1,0 +1,284 @@
+/* ================== Variables Globales ================== */
+:root {
+  --npc-size: 140px;
+  --primary-color: #3498db;
+  --secondary-color: #ffcc00;
+  --dialog-bg: #ffffff;
+  --text-color: #333333;
+  --shadow-color: rgba(0, 0, 0, 0.2);
+  --accent-color: #ff4757;
+}
+
+/* ================== Animaciones ================== */
+
+/* Entrada con voltereta y rebote */
+@keyframes npc-entrance {
+  0% { transform: translateX(-100vw) rotate(0deg); }
+  60% { transform: translateX(0) rotate(360deg); }
+  70% { transform: translateY(-30px) rotate(370deg); }
+  80% { transform: translateY(0) rotate(360deg); }
+  90% { transform: translateY(-15px) rotate(360deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+
+/* Movimiento idle */
+@keyframes npc-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-5px) rotate(1deg); }
+  50% { transform: translateY(0) rotate(0deg); }
+  75% { transform: translateY(-3px) rotate(-1deg); }
+}
+
+/* Fuegos artificiales */
+@keyframes fireworks {
+  0% { transform: translate(0, 0) scale(0); opacity: 1; }
+  50% { opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(1); opacity: 0; }
+}
+
+/* Partículas adicionales */
+@keyframes particles {
+  0% { transform: translate(0, 0) scale(0); opacity: 1; }
+  100% { 
+    transform: translate(
+      calc(var(--distance) * cos(var(--angle))),
+      calc(var(--distance) * sin(var(--angle)))
+    ) scale(1); 
+    opacity: 0;
+  }
+}
+
+/* Entrada del diálogo */
+@keyframes dialog-entrance {
+  0% { opacity: 0; transform: translateX(100px) rotate(15deg) scale(0.5); }
+  70% { transform: translateX(-10px) rotate(-5deg) scale(1.05); }
+  100% { opacity: 1; transform: translateX(0) rotate(0deg) scale(1); }
+}
+
+/* Aparición del texto */
+@keyframes text-appear {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Brillo */
+@keyframes shine {
+  0% { box-shadow: 0 0 0 0 rgba(255, 204, 0, 0.6); }
+  70% { box-shadow: 0 0 0 20px rgba(255, 204, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 204, 0, 0); }
+}
+
+/* Rastro amarillo */
+@keyframes npc-trail {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 0, 0.9),
+                0 0 10px 5px rgba(255, 214, 0, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 30px 15px rgba(255, 214, 0, 0.6),
+                0 0 60px 25px rgba(255, 214, 0, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 214, 0, 0);
+  }
+}
+
+/* Explosión al click */
+@keyframes npc-explosion {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(1.5); opacity: 0; }
+}
+
+/* ================== Estilos Principales ================== */
+
+.npc-fixed-container {
+  position: fixed;
+  bottom: 40px;
+  right: 40px;
+  z-index: 9999;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.npc-image {
+  width: var(--npc-size);
+  height: auto;
+  user-select: none;
+  animation: 
+    npc-entrance 1.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards,
+    npc-idle 6s ease-in-out infinite 1.8s,
+    npc-trail 1.5s ease-out 0.2s;
+  filter: drop-shadow(0 5px 15px var(--shadow-color));
+  position: relative;
+  z-index: 10000;
+}
+
+/* Brillo inicial */
+.npc-image::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 50%;
+  animation: shine 2s ease-out 0.5s forwards;
+}
+
+/* Fuegos artificiales */
+.npc-fixed-container::before,
+.npc-fixed-container::after,
+.npc-image::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--secondary-color);
+  opacity: 0;
+  z-index: 9998;
+}
+
+.npc-fixed-container::before {
+  top: 30%; left: 30%;
+  --tx: -40px; --ty: -40px;
+  animation: fireworks 1s ease-out 0.5s forwards;
+}
+.npc-fixed-container::after {
+  top: 30%; right: 30%;
+  --tx: 40px; --ty: -40px;
+  animation: fireworks 1s ease-out 0.7s forwards;
+}
+.npc-image::after {
+  bottom: 20%; left: 50%;
+  --tx: 0; --ty: -50px;
+  animation: fireworks 1s ease-out 0.9s forwards;
+}
+
+/* Partículas extra */
+.npc-fixed-container .particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--secondary-color);
+  opacity: 0;
+  animation: particles 1s ease-out forwards;
+}
+
+/* ================== Diálogo ================== */
+.npc-dialog {
+  position: fixed;
+  bottom: 180px;
+  right: 40px;
+  width: 280px;
+  background: var(--dialog-bg);
+  color: var(--text-color);
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: 0 10px 25px var(--shadow-color),
+              0 5px 10px rgba(255, 215, 0, 0.3);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  z-index: 10000;
+  animation: dialog-entrance 0.6s cubic-bezier(0.18, 1.25, 0.4, 1) forwards;
+  transform-origin: bottom right;
+  border: 2px solid #f0f0f0;
+}
+.npc-dialog::after {
+  content: "";
+  position: absolute;
+  bottom: -15px;
+  right: 30px;
+  border-width: 15px 10px 0;
+  border-style: solid;
+  border-color: var(--dialog-bg) transparent transparent;
+  filter: drop-shadow(0 5px 5px var(--shadow-color));
+}
+
+
+.npc-close-btn:hover {
+  color: var(--accent-color);
+  background: #f1f1f1;
+  transform: rotate(90deg);
+}
+
+/* Texto dentro del diálogo */
+.dialog-text {
+  margin: 0;
+  animation: text-appear 0.8s ease forwards;
+  animation-delay: 0.3s;
+  opacity: 0;
+  font-weight: 500;
+  color: var(--text-color);
+}
+.click-info {
+  font-size: 12px;
+  color: #888;
+  font-style: italic;
+  margin-top: 12px;
+  text-align: right;
+  animation: text-appear 0.8s ease forwards;
+  animation-delay: 0.5s;
+  opacity: 0;
+}
+.help-text {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+/* ================== Responsivo ================== */
+@media (max-width: 768px) {
+  :root { --npc-size: 100px; }
+  .npc-fixed-container { bottom: 20px; right: 20px; }
+  .npc-dialog { bottom: 140px; right: 20px; width: 75vw; font-size: 14px; }
+  .npc-dialog::after { right: 20px; }
+}
+@media (max-width: 480px) {
+  .npc-dialog { width: 85vw; right: 10px; }
+}
+
+/* ================== Partículas decorativas ================== */
+.npc-fixed-container .particle:nth-child(1) {
+  --angle: 45deg; --distance: 40px;
+  top: 20%; left: 20%;
+  animation-delay: 0.4s;
+  background: linear-gradient(45deg, var(--secondary-color), #ff8c00);
+}
+.npc-fixed-container .particle:nth-child(2) {
+  --angle: 135deg; --distance: 40px;
+  top: 20%; right: 20%;
+  animation-delay: 0.6s;
+  background: linear-gradient(135deg, var(--secondary-color), #ff8c00);
+}
+.npc-fixed-container .particle:nth-child(3) {
+  --angle: 225deg; --distance: 40px;
+  bottom: 20%; right: 20%;
+  animation-delay: 0.8s;
+  background: linear-gradient(225deg, var(--secondary-color), #ff8c00);
+}
+.npc-fixed-container .particle:nth-child(4) {
+  --angle: 315deg; --distance: 40px;
+  bottom: 20%; left: 20%;
+  animation-delay: 1s;
+  background: linear-gradient(315deg, var(--secondary-color), #ff8c00);
+}
+
+/* ================== Explosión al hacer click ================== */
+.npc-particle {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.npc-particle.yellow { background: #ffd600; }
+.npc-particle.gray   { background: #555; }
+.npc-particle.black  { background: #000; }
+.npc-particle.explode {
+  animation: npc-explosion 0.8s ease-out forwards;
+}
