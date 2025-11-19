@@ -8,7 +8,7 @@ import updateProfileRoutes from "./routes/update-profile.js";
 import userRoutes from "./routes/users.js";
 import reportesRoutes from "./routes/reportes.js";
 import changePasswordRoutes from "./routes/change-password.js";
-
+import notificacionesRouter from './routes/notificaciones.js';
 
 
 
@@ -29,7 +29,7 @@ app.use("/auth", authRoutes);
 app.use("/auth/update-profile", updateProfileRoutes);
 app.use("/users", userRoutes);
 app.use("/reportes", reportesRoutes);
-
+app.use('/notificaciones', notificacionesRouter)
 app.use("/auth/change-password", changePasswordRoutes);
 // 🔹 Nodemailer
 const transporter = nodemailer.createTransport({

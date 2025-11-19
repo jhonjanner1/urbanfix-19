@@ -22,7 +22,36 @@ const db = mysql.createPool({
   database: "urbanfix_crud",
 });
 
-// --- Crear reporte CON archivos ---
+// 🔔 Función para crear notificaciones
+const crearNotificacion = async (idUsuario, tipo, titulo, mensaje, idReporte = null, idComentario = null) => {
+    try {
+        const query = `
+            INSERT INTO notificaciones (id_usuario, tipo, titulo, mensaje, id_reporte, id_comentario)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `;
+        
+        await db.execute(query, [idUsuario, tipo, titulo, mensaje, idReporte, idComentario]);
+        
+        console.log(`✅ Notificación creada para usuario ${idUsuario}: ${titulo}`);
+    } catch (error) {
+        console.error('Error al crear notificación:', error);
+    }
+};
+
+// 🔔 Función para obtener administradores
+const obtenerAdministradores = async () => {
+    try {
+        const [rows] = await db.execute(
+            'SELECT id FROM usuarios WHERE rol = "administrador"'
+        );
+        return rows;
+    } catch (error) {
+        console.error('Error al obtener administradores:', error);
+        return [];
+    }
+};
+
+// --- Crear reporte CON archivos Y notificaciones ---
 router.post("/", upload.array("files", 5), async (req, res) => {
   try {
     let { descripcion, ubicacion, id_usuario, id_tipo_bache } = req.body;
@@ -39,7 +68,7 @@ router.post("/", upload.array("files", 5), async (req, res) => {
     }
 
     const [result] = await db.query(
-      "INSERT INTO reportes (id_usuario, titulo, descripcion, ubicacion, id_tipo_bache, fecha, estado) VALUES (?, ?, ?, ?, ?, NOW(), 'abierto')",
+      "INSERT INTO reportes (id_usuario, titulo, descripcion, ubicacion, id_tipo_bache, fecha, estado) VALUES (?, ?, ?, ?, ?, NOW(), 'pendiente')",
       [
         id_usuario,
         `Reporte ${Date.now()}`,
@@ -59,6 +88,27 @@ router.post("/", upload.array("files", 5), async (req, res) => {
           [reportId, file.path, file.mimetype]
         );
       }
+    }
+
+    // 🔔 CREAR NOTIFICACIÓN PARA EL USUARIO QUE CREÓ EL REPORTE
+    await crearNotificacion(
+        id_usuario,
+        'reporte_creado',
+        '✅ Reporte creado exitosamente',
+        `Tu reporte en ${ubicacion} ha sido creado y está en estado "pendiente"`,
+        reportId
+    );
+
+    // 🔔 NOTIFICAR A ADMINISTRADORES SOBRE NUEVO REPORTE
+    const administradores = await obtenerAdministradores();
+    for (const admin of administradores) {
+        await crearNotificacion(
+            admin.id,
+            'nuevo_reporte',
+            '📝 Nuevo reporte creado',
+            `Un nuevo reporte ha sido creado en ${ubicacion}`,
+            reportId
+        );
     }
 
     res.json({
@@ -89,18 +139,18 @@ const mapReport = (report, files) => ({
   archivos: files,
 });
 
-// --- Actualizar reporte COMPLETO ---
+// --- Actualizar reporte COMPLETO CON NOTIFICACIONES ---
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { severity, estado, comentario } = req.body;
+    const { severity, estado, comentario, id_usuario } = req.body;
 
     console.log("📝 Recibiendo solicitud de edición para reporte:", id);
-    console.log("📊 Datos recibidos:", { severity, estado, comentario });
+    console.log("📊 Datos recibidos:", { severity, estado, comentario, id_usuario });
 
     // Verificar que el reporte existe
     const [reporteExistente] = await db.query(
-      "SELECT id FROM reportes WHERE id = ?",
+      "SELECT id, id_usuario, ubicacion FROM reportes WHERE id = ?",
       [id]
     );
 
@@ -110,6 +160,8 @@ router.put("/:id", async (req, res) => {
         error: "Reporte no encontrado"
       });
     }
+
+    const reporte = reporteExistente[0];
 
     // Construir la consulta de actualización dinámicamente
     let updateFields = [];
@@ -159,19 +211,47 @@ router.put("/:id", async (req, res) => {
       });
     }
 
+    // 🔔 NOTIFICAR AL DUEÑO DEL REPORTE SOBRE CAMBIOS
+    if (estado && reporte.id_usuario !== id_usuario) {
+        await crearNotificacion(
+            reporte.id_usuario,
+            'estado_actualizado',
+            '🔄 Estado de reporte actualizado',
+            `El estado de tu reporte en ${reporte.ubicacion} ha cambiado a "${estado.replace('_', ' ')}"`,
+            parseInt(id)
+        );
+    }
+
     // Si se proporcionó un comentario, agregarlo
     if (comentario && comentario.trim() !== "") {
       console.log("💬 Agregando comentario desde edición...");
       
-      // Necesitas el ID de usuario - podrías recibirlo en el body o usar uno por defecto
-      const id_usuario = req.body.id_usuario || 1; // Usar un valor por defecto o recibirlo del frontend
+      // Usar el ID de usuario que viene en la petición
+      const usuarioId = id_usuario || 1;
       
       await db.query(
         `INSERT INTO comentarios_reportes 
          (id_reporte, id_usuario, comentario) 
          VALUES (?, ?, ?)`,
-        [id, id_usuario, comentario.trim()]
+        [id, usuarioId, comentario.trim()]
       );
+
+      // 🔔 NOTIFICAR AL DUEÑO DEL REPORTE SOBRE EL COMENTARIO (si no es el mismo)
+      if (reporte.id_usuario !== usuarioId) {
+          const [usuarioRows] = await db.query(
+              'SELECT nombre FROM usuarios WHERE id = ?',
+              [usuarioId]
+          );
+          const usuarioNombre = usuarioRows[0]?.nombre || 'Un usuario';
+
+          await crearNotificacion(
+              reporte.id_usuario,
+              'nuevo_comentario',
+              '💬 Nuevo comentario en tu reporte',
+              `${usuarioNombre} comentó en tu reporte de ${reporte.ubicacion}: "${comentario}"`,
+              parseInt(id)
+          );
+      }
     }
 
     console.log("✅ Reporte actualizado correctamente");
@@ -195,7 +275,6 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-
 // --- Obtener TODOS los reportes ---
 router.get("/", async (req, res) => {
   try {
@@ -215,7 +294,7 @@ router.get("/", async (req, res) => {
         [report.id]
       );
 
-      // ✅ NUEVO: Obtener comentarios del reporte
+      // ✅ Obtener comentarios del reporte
       const [comentarios] = await db.query(
         `SELECT c.*, u.nombre as usuario_nombre
          FROM comentarios_reportes c
@@ -230,7 +309,7 @@ router.get("/", async (req, res) => {
         tipo: f.tipo,
       }));
 
-      // ✅ NUEVO: Incluir comentarios en el reporte mapeado
+      // ✅ Incluir comentarios en el reporte mapeado
       const mappedReport = mapReport(report, mappedFiles);
       mappedReport.comentarios = comentarios; // Agregar comentarios
 
@@ -244,7 +323,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// --- Obtener reportes por usuario ---
 // --- Obtener reportes por usuario ---
 router.get("/usuario/:id_usuario", async (req, res) => {
   try {
@@ -268,7 +346,7 @@ router.get("/usuario/:id_usuario", async (req, res) => {
         [report.id]
       );
 
-      // ✅ NUEVO: Obtener comentarios del reporte
+      // ✅ Obtener comentarios del reporte
       const [comentarios] = await db.query(
         `SELECT c.*, u.nombre as usuario_nombre
          FROM comentarios_reportes c
@@ -283,7 +361,7 @@ router.get("/usuario/:id_usuario", async (req, res) => {
         tipo: f.tipo,
       }));
 
-      // ✅ NUEVO: Incluir comentarios en el reporte mapeado
+      // ✅ Incluir comentarios en el reporte mapeado
       const mappedReport = mapReport(report, mappedFiles);
       mappedReport.comentarios = comentarios; // Agregar comentarios
 
@@ -331,7 +409,7 @@ router.patch("/:id_reporte", async (req, res) => {
   const { id_reporte } = req.params;
   const { estado } = req.body;
 
-  const estadosValidos = ["abierto", "en_progreso", "resuelto", "cancelado"];
+  const estadosValidos = ["pendiente", "en_progreso", "resuelto", "rechazado"];
 
   if (!estadosValidos.includes(estado)) {
   return res.status(400).json({ 
@@ -361,10 +439,10 @@ router.patch("/:id_reporte", async (req, res) => {
 });
 
 // ========================
-// ENDPOINTS DE COMENTARIOS
+// ENDPOINTS DE COMENTARIOS CON NOTIFICACIONES
 // ========================
 
-// --- POST /reportes/:id/comentarios ---
+// --- POST /reportes/:id/comentarios CON NOTIFICACIONES ---
 router.post("/:id/comentarios", async (req, res) => {
   try {
     console.log("📝 Recibiendo solicitud de comentario...");
@@ -384,12 +462,12 @@ router.post("/:id/comentarios", async (req, res) => {
 
     // Verificar que el reporte existe
     console.log("🔍 Verificando existencia del reporte:", id);
-    const [reporte] = await db.query(
-      'SELECT id FROM reportes WHERE id = ?',
+    const [reporteRows] = await db.query(
+      'SELECT id, id_usuario, ubicacion FROM reportes WHERE id = ?',
       [id]
     );
 
-    if (reporte.length === 0) {
+    if (reporteRows.length === 0) {
       console.log("❌ Reporte no encontrado");
       return res.status(404).json({ 
         success: false, 
@@ -397,6 +475,7 @@ router.post("/:id/comentarios", async (req, res) => {
       });
     }
 
+    const reporte = reporteRows[0];
     console.log("✅ Reporte encontrado, insertando comentario...");
 
     // Insertar el comentario
@@ -407,7 +486,46 @@ router.post("/:id/comentarios", async (req, res) => {
       [id, id_usuario, comentario]
     );
 
-    console.log("✅ Comentario insertado, ID:", result.insertId);
+    const nuevoComentarioId = result.insertId;
+    console.log("✅ Comentario insertado, ID:", nuevoComentarioId);
+
+    // Obtener información del usuario que comenta
+    const [usuarioRows] = await db.query(
+      'SELECT nombre FROM usuarios WHERE id = ?',
+      [id_usuario]
+    );
+    const usuarioNombre = usuarioRows[0]?.nombre || 'Un usuario';
+
+    // 🔔 NOTIFICAR AL DUEÑO DEL REPORTE (si no es el mismo que comenta)
+    if (reporte.id_usuario !== id_usuario) {
+      await crearNotificacion(
+          reporte.id_usuario,
+          'nuevo_comentario',
+          '💬 Nuevo comentario en tu reporte',
+          `${usuarioNombre} comentó en tu reporte de ${reporte.ubicacion}: "${comentario}"`,
+          parseInt(id),
+          nuevoComentarioId
+      );
+    }
+
+    // 🔔 NOTIFICAR A OTROS USUARIOS QUE COMENTARON EN ESTE REPORTE
+    const [comentadoresRows] = await db.execute(
+        `SELECT DISTINCT id_usuario 
+         FROM comentarios_reportes 
+         WHERE id_reporte = ? AND id_usuario != ? AND id_usuario != ?`,
+        [id, id_usuario, reporte.id_usuario]
+    );
+
+    for (const row of comentadoresRows) {
+        await crearNotificacion(
+            row.id_usuario,
+            'nuevo_comentario',
+            '💬 Nuevo comentario en reporte seguido',
+            `${usuarioNombre} también comentó en el reporte de ${reporte.ubicacion}`,
+            parseInt(id),
+            nuevoComentarioId
+        );
+    }
 
     // Obtener el comentario recién creado con información del usuario
     const [comentarioCreado] = await db.query(
@@ -415,7 +533,7 @@ router.post("/:id/comentarios", async (req, res) => {
        FROM comentarios_reportes c
        JOIN usuarios u ON c.id_usuario = u.id
        WHERE c.id = ?`,
-      [result.insertId]
+      [nuevoComentarioId]
     );
 
     console.log("✅ Comentario creado:", comentarioCreado[0]);

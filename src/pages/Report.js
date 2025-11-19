@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./Report.css"; 
 import logoUrban from '../assets/images/logoUrban.png';
+import Notifications, { NotificationBadge, useNotifications } from '../components/Notifications';
 
 export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Gomez', avatar: null, zone: 'Bogotá ' } }) {
 
@@ -56,6 +57,46 @@ export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Go
   // Nuevos estados para el modal de detalles
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedReportDetail, setSelectedReportDetail] = useState(null);
+
+  // 🔔 NUEVOS ESTADOS PARA NOTIFICACIONES
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // ⚙️ NUEVO ESTADO PARA AJUSTES
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState({
+    // Preferencias de visualización
+    tema: 'claro',
+    densidadReportes: 'normal',
+    notificacionesPush: true,
+    notificacionesEmail: false,
+    
+    // Preferencias de mapa
+    tipoMapa: 'standard',
+    mostrarHeatmap: false,
+    radioBusquedaDefault: 1,
+    
+    // Preferencias de privacidad
+    compartirUbicacion: true,
+    perfilPublico: false,
+    
+    // Preferencias de notificaciones
+    notifNuevosReportes: true,
+    notifComentarios: true,
+    notifCambiosEstado: true,
+    notifReportesCercanos: true,
+
+    // Preferencias de reporte
+    recordatorioVideo: true,
+    validacionUbicacion: true,
+    sugerirLocalidad: true,
+
+    // Accesibilidad
+    fontSize: 'normal',
+    highContrast: false
+  });
+
+  // 🔔 Usar el hook personalizado para notificaciones
+  const { unreadCount } = useNotifications(user.id);
 
   // Sistema de roles
   const userRoles = {
@@ -163,6 +204,14 @@ export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Go
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // 👉 Cargar ajustes guardados al iniciar
+  useEffect(() => {
+    const savedSettings = localStorage.getItem('urbanfix-settings');
+    if (savedSettings) {
+      setSettings(JSON.parse(savedSettings));
+    }
+  }, []);
+
   // Función para detectar localidad basada en coordenadas o texto
   const detectarLocalidad = (ubicacion, coords) => {
     if (!ubicacion) return 'No especificada';
@@ -212,8 +261,6 @@ export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Go
   };
 
   // 👉 Función para cargar reportes del backend CON comentarios
-
-
   const fetchReports = async () => {
     try {
       setLoading(true);
@@ -924,8 +971,14 @@ export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Go
         <div className={`rf-menu ${menuOpen? 'show':''}`} role="menu">
           <button onClick={goPerfil}>👤 Perfil</button>
           <button onClick={fetchReports}>🔄 Actualizar reportes</button>
-          <button onClick={()=>alert('🔔 Notificaciones')}>🔔 Notificaciones</button>
-          <button onClick={()=>alert('⚙️ Ajustes')}>⚙️ Ajustes</button>
+          <button 
+            onClick={() => setNotificationsOpen(true)}
+            style={{ position: 'relative' }}
+          >
+            🔔 Notificaciones
+            <NotificationBadge count={unreadCount} />
+          </button>
+          <button onClick={() => setSettingsOpen(true)}>⚙️ Ajustes</button>
           <button onClick={handleLogout}>🚪 Cerrar sesión</button>
         </div>
       </header>
@@ -1674,6 +1727,394 @@ export default function Report({ goHome, goPerfil, user = { id:1, name: 'Jhon Go
           </div>
         </div>
       )}
+
+      
+      {settingsOpen && (
+        <div className="add-modal">
+          <div className="sheet settings-sheet">
+            <h3>⚙️ Ajustes de Usuario</h3>
+            <button className="close-x" onClick={() => setSettingsOpen(false)}>×</button>
+            
+            <div className="settings-content">
+              
+              {/* Sección: Apariencia */}
+              <div className="settings-section">
+                <h4>🎨 Apariencia</h4>
+                
+                <div className="setting-item">
+                  <label>Tema de la aplicación</label>
+                  <div className="theme-options">
+                    <div 
+                      className={`theme-option ${settings.tema === 'claro' ? 'active' : ''}`}
+                      onClick={() => setSettings(s => ({...s, tema: 'claro'}))}
+                    >
+                      <span className="theme-icon">🌞</span>
+                      <div>Claro</div>
+                    </div>
+                    <div 
+                      className={`theme-option ${settings.tema === 'oscuro' ? 'active' : ''}`}
+                      onClick={() => setSettings(s => ({...s, tema: 'oscuro'}))}
+                    >
+                      <span className="theme-icon">🌙</span>
+                      <div>Oscuro</div>
+                    </div>
+                    <div 
+                      className={`theme-option ${settings.tema === 'auto' ? 'active' : ''}`}
+                      onClick={() => setSettings(s => ({...s, tema: 'auto'}))}
+                    >
+                      <span className="theme-icon">⚡</span>
+                      <div>Automático</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="setting-item">
+                  <label>Densidad de visualización</label>
+                  <select 
+                    value={settings.densidadReportes}
+                    onChange={e => setSettings(s => ({...s, densidadReportes: e.target.value}))}
+                  >
+                    <option value="compacta">Compacta (más elementos)</option>
+                    <option value="normal">Normal</option>
+                    <option value="espaciada">Espaciada (mejor legibilidad)</option>
+                  </select>
+                </div>
+
+                <div className="setting-item">
+                  <label>Tamaño de fuente</label>
+                  <select 
+                    value={settings.fontSize}
+                    onChange={e => setSettings(s => ({...s, fontSize: e.target.value}))}
+                  >
+                    <option value="pequeno">Pequeño</option>
+                    <option value="normal">Normal</option>
+                    <option value="grande">Grande</option>
+                  </select>
+                </div>
+
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.highContrast}
+                      onChange={e => setSettings(s => ({...s, highContrast: e.target.checked}))}
+                    />
+                    Alto contraste (mejor accesibilidad)
+                  </label>
+                </div>
+              </div>
+
+              {/* Sección: Mapa */}
+              <div className="settings-section">
+                <h4>🗺️ Configuración del Mapa</h4>
+                
+                <div className="setting-item">
+                  <label>Tipo de mapa predeterminado</label>
+                  <select 
+                    value={settings.tipoMapa}
+                    onChange={e => setSettings(s => ({...s, tipoMapa: e.target.value}))}
+                  >
+                    <option value="standard">Mapa estándar</option>
+                    <option value="satellite">Vista satélite</option>
+                    <option value="terrain">Relieve terrestre</option>
+                  </select>
+                </div>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.mostrarHeatmap}
+                      onChange={e => setSettings(s => ({...s, mostrarHeatmap: e.target.checked}))}
+                    />
+                    Mostrar mapa de calor de reportes
+                  </label>
+                </div>
+                
+                <div className="setting-item">
+                  <label>Radio de búsqueda predeterminado</label>
+                  <select 
+                    value={settings.radioBusquedaDefault}
+                    onChange={e => setSettings(s => ({...s, radioBusquedaDefault: Number(e.target.value)}))}
+                  >
+                    <option value={0.5}>0.5 km</option>
+                    <option value={1}>1 km</option>
+                    <option value={2}>2 km</option>
+                    <option value={5}>5 km</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Sección: Notificaciones */}
+              <div className="settings-section">
+                <h4>🔔 Notificaciones</h4>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.notificacionesPush}
+                      onChange={e => setSettings(s => ({...s, notificacionesPush: e.target.checked}))}
+                    />
+                    Notificaciones push en el navegador
+                  </label>
+                </div>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.notificacionesEmail}
+                      onChange={e => setSettings(s => ({...s, notificacionesEmail: e.target.checked}))}
+                    />
+                    Notificaciones por correo electrónico
+                  </label>
+                </div>
+                
+                <div className="notifications-subsettings">
+                  <h5>Tipos de notificaciones:</h5>
+                  
+                  <div className="setting-item checkbox">
+                    <label>
+                      <input 
+                        type="checkbox" 
+                        checked={settings.notifNuevosReportes}
+                        onChange={e => setSettings(s => ({...s, notifNuevosReportes: e.target.checked}))}
+                      />
+                      Nuevos reportes en mi zona
+                    </label>
+                  </div>
+                  
+                  <div className="setting-item checkbox">
+                    <label>
+                      <input 
+                        type="checkbox" 
+                        checked={settings.notifComentarios}
+                        onChange={e => setSettings(s => ({...s, notifComentarios: e.target.checked}))}
+                      />
+                      Comentarios en mis reportes
+                    </label>
+                  </div>
+                  
+                  <div className="setting-item checkbox">
+                    <label>
+                      <input 
+                        type="checkbox" 
+                        checked={settings.notifCambiosEstado}
+                        onChange={e => setSettings(s => ({...s, notifCambiosEstado: e.target.checked}))}
+                      />
+                      Cambios de estado en reportes seguidos
+                    </label>
+                  </div>
+                  
+                  <div className="setting-item checkbox">
+                    <label>
+                      <input 
+                        type="checkbox" 
+                        checked={settings.notifReportesCercanos}
+                        onChange={e => setSettings(s => ({...s, notifReportesCercanos: e.target.checked}))}
+                      />
+                      Reportes cercanos a mi ubicación
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sección: Reportes */}
+              <div className="settings-section">
+                <h4>📝 Preferencias de Reporte</h4>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.recordatorioVideo}
+                      onChange={e => setSettings(s => ({...s, recordatorioVideo: e.target.checked}))}
+                    />
+                    Recordatorio de video obligatorio
+                  </label>
+                </div>
+
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.validacionUbicacion}
+                      onChange={e => setSettings(s => ({...s, validacionUbicacion: e.target.checked}))}
+                    />
+                    Validación automática de ubicación
+                  </label>
+                </div>
+
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.sugerirLocalidad}
+                      onChange={e => setSettings(s => ({...s, sugerirLocalidad: e.target.checked}))}
+                    />
+                    Sugerir localidad automáticamente
+                  </label>
+                </div>
+              </div>
+
+              {/* Sección: Privacidad */}
+              <div className="settings-section">
+                <h4>🔒 Privacidad</h4>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.compartirUbicacion}
+                      onChange={e => setSettings(s => ({...s, compartirUbicacion: e.target.checked}))}
+                    />
+                    Compartir mi ubicación para reportes cercanos
+                  </label>
+                </div>
+                
+                <div className="setting-item checkbox">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={settings.perfilPublico}
+                      onChange={e => setSettings(s => ({...s, perfilPublico: e.target.checked}))}
+                    />
+                    Perfil público (otros usuarios pueden ver mis reportes)
+                  </label>
+                </div>
+                
+                <div className="setting-item">
+                  <div className="button-group">
+                    <button className="btn secondary small">
+                      📥 Exportar mis datos
+                    </button>
+                    <button className="btn secondary small">
+                      🗑️ Solicitar eliminación de cuenta
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sección: Avanzados */}
+              <div className="settings-section">
+                <h4>⚡ Avanzados</h4>
+                
+                <div className="setting-item">
+                  <label>Calidad de subida de multimedia</label>
+                  <select>
+                    <option value="alta">Alta calidad (más datos)</option>
+                    <option value="media">Calidad media</option>
+                    <option value="baja">Baja calidad (ahorro de datos)</option>
+                  </select>
+                </div>
+                
+                <div className="setting-item">
+                  <label>Idioma de la aplicación</label>
+                  <select defaultValue="es">
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                
+                <div className="setting-item">
+                  <button 
+                    className="btn secondary small"
+                    onClick={() => {
+                      localStorage.clear();
+                      alert('✅ Cache limpiado. La página se recargará.');
+                      setTimeout(() => window.location.reload(), 1000);
+                    }}
+                  >
+                    🧹 Limpiar cache y recargar
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <div className="settings-actions">
+              <button 
+                className="btn secondary"
+                onClick={() => setSettingsOpen(false)}
+              >
+                ❌ Cancelar
+              </button>
+              <button 
+                className="btn primary"
+                onClick={() => {
+                  // Guardar ajustes en localStorage
+                  localStorage.setItem('urbanfix-settings', JSON.stringify(settings));
+                  
+                  // Aplicar tema inmediatamente
+                  if (settings.tema === 'oscuro') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                  } else if (settings.tema === 'claro') {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                  } else {
+                    // Modo automático
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                      document.documentElement.setAttribute('data-theme', 'dark');
+                    } else {
+                      document.documentElement.setAttribute('data-theme', 'light');
+                    }
+                  }
+                  
+                  alert('✅ Ajustes guardados correctamente');
+                  setSettingsOpen(false);
+                }}
+              >
+                💾 Guardar Ajustes
+              </button>
+              <button 
+                className="btn secondary"
+                onClick={() => {
+                  // Restaurar ajustes por defecto
+                  const defaultSettings = {
+                    tema: 'auto',
+                    densidadReportes: 'normal',
+                    notificacionesPush: true,
+                    notificacionesEmail: false,
+                    tipoMapa: 'standard',
+                    mostrarHeatmap: false,
+                    radioBusquedaDefault: 1,
+                    compartirUbicacion: true,
+                    perfilPublico: false,
+                    notifNuevosReportes: true,
+                    notifComentarios: true,
+                    notifCambiosEstado: true,
+                    notifReportesCercanos: true,
+                    recordatorioVideo: true,
+                    validacionUbicacion: true,
+                    sugerirLocalidad: true,
+                    fontSize: 'normal',
+                    highContrast: false
+                  };
+                  setSettings(defaultSettings);
+                }}
+              >
+                🔄 Restaurar por defecto
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🔔 COMPONENTE DE NOTIFICACIONES */}
+      <Notifications
+        userId={user.id}
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        onNotificationClick={(notification) => {
+          // Navegar al reporte cuando se hace clic en una notificación
+          if (notification.id_reporte) {
+            const report = reports.find(r => r.id === notification.id_reporte);
+            if (report?.coords) {
+              setMapCenter(report.coords);
+            }
+          }
+        }}
+      />
     </div>
   );
 }
