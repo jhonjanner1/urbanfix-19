@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 18-11-2025 a las 00:45:50
+-- Tiempo de generación: 19-11-2025 a las 08:49:07
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.0.30
 
@@ -47,7 +47,11 @@ INSERT INTO `archivos_reporte` (`id`, `id_reporte`, `ruta`, `tipo`) VALUES
 (12, 12, 'uploads\\1763172319368-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
 (13, 12, 'uploads\\1763172319372-Captura de pantalla 2025-11-14 203316.png', 'image/png'),
 (14, 13, 'uploads\\1763327185063-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
-(15, 14, 'uploads\\1763328109112-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4');
+(15, 14, 'uploads\\1763328109112-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
+(16, 15, 'uploads\\1763513924063-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
+(17, 16, 'uploads\\1763535749718-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
+(18, 17, 'uploads\\1763536346337-GrabaciÃ³n de pantalla 2025-11-14 210503.mp4', 'video/mp4'),
+(19, 17, 'uploads\\1763536346339-Captura de pantalla 2025-11-14 232436.png', 'image/png');
 
 -- --------------------------------------------------------
 
@@ -76,7 +80,18 @@ INSERT INTO `comentarios_reportes` (`id`, `id_reporte`, `id_usuario`, `comentari
 (6, 14, 18, 'adasdasdassssssssss', '2025-11-16 21:33:03'),
 (7, 14, 18, 'que mierda de reporte', '2025-11-16 21:38:01'),
 (8, 14, 3, 'si es verdad ese hueco a molestado muchos ususarios', '2025-11-16 21:38:55'),
-(9, 7, 3, 'dasdsadsadasdsa', '2025-11-16 21:46:23');
+(9, 7, 3, 'dasdsadsadasdsa', '2025-11-16 21:46:23'),
+(10, 14, 3, 'ffffffff', '2025-11-18 23:30:13'),
+(11, 12, 3, 'sssssss', '2025-11-19 00:27:23'),
+(12, 12, 3, 'skibirit toilet', '2025-11-19 00:29:24'),
+(13, 14, 3, ':p', '2025-11-19 00:57:36'),
+(14, 15, 3, 'venecas', '2025-11-19 00:58:52'),
+(15, 15, 21, 'venecas', '2025-11-19 00:59:48'),
+(16, 14, 3, 'sssss', '2025-11-19 07:02:07'),
+(17, 16, 21, 'es verdad este bache es peligroso', '2025-11-19 07:11:12'),
+(18, 16, 21, 'hola hola hola', '2025-11-19 07:15:41'),
+(19, 17, 3, 'bla bla bla', '2025-11-19 07:24:25'),
+(20, 17, 21, 'fghjk,kjhgfghjklkjhg', '2025-11-19 07:41:14');
 
 -- --------------------------------------------------------
 
@@ -134,6 +149,40 @@ CREATE TABLE `mediciones_bache` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `notificaciones`
+--
+
+CREATE TABLE `notificaciones` (
+  `id` int(11) NOT NULL,
+  `id_usuario` int(11) NOT NULL,
+  `tipo` varchar(50) NOT NULL,
+  `titulo` varchar(255) NOT NULL,
+  `mensaje` text NOT NULL,
+  `id_reporte` int(11) DEFAULT NULL,
+  `id_comentario` int(11) DEFAULT NULL,
+  `leida` tinyint(1) DEFAULT 0,
+  `fecha_creado` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `notificaciones`
+--
+
+INSERT INTO `notificaciones` (`id`, `id_usuario`, `tipo`, `titulo`, `mensaje`, `id_reporte`, `id_comentario`, `leida`, `fecha_creado`) VALUES
+(1, 18, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'janner comentó en tu reporte de calle 123 # 67 - 89: \":p\"', 14, 13, 0, '2025-11-19 00:57:37'),
+(2, 3, 'reporte_creado', '✅ Reporte creado exitosamente', 'Tu reporte en calle 999 # 99 99  ha sido creado y está en estado \"pendiente\"', 15, NULL, 1, '2025-11-19 00:58:44'),
+(3, 3, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'Jhon comentó en tu reporte de calle 999 # 99 99 : \"venecas\"', 15, 15, 1, '2025-11-19 00:59:48'),
+(4, 18, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'janner comentó en tu reporte de calle 123 # 67 - 89: \"sssss\"', 14, 16, 0, '2025-11-19 07:02:07'),
+(5, 3, 'reporte_creado', '✅ Reporte creado exitosamente', 'Tu reporte en calle 20 20 20 ha sido creado y está en estado \"pendiente\"', 16, NULL, 1, '2025-11-19 07:02:29'),
+(6, 3, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'jhon comentó en tu reporte de calle 20 20 20: \"es verdad este bache es peligroso\"', 16, 17, 1, '2025-11-19 07:11:12'),
+(7, 21, 'reporte_creado', '✅ Reporte creado exitosamente', 'Tu reporte en calle 200 # 30 - 80 ha sido creado y está en estado \"pendiente\"', 17, NULL, 1, '2025-11-19 07:12:26'),
+(8, 3, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'veneca comentó en tu reporte de calle 20 20 20: \"hola hola hola\"', 16, 18, 1, '2025-11-19 07:15:41'),
+(9, 21, 'nuevo_comentario', '💬 Nuevo comentario en tu reporte', 'janner comentó en tu reporte de calle 200 # 30 - 80: \"bla bla bla\"', 17, 19, 1, '2025-11-19 07:24:25'),
+(10, 3, 'nuevo_comentario', '💬 Nuevo comentario en reporte seguido', 'gggggggg también comentó en el reporte de calle 200 # 30 - 80', 17, 20, 0, '2025-11-19 07:41:14');
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `reportes`
 --
 
@@ -160,7 +209,10 @@ INSERT INTO `reportes` (`id`, `descripcion`, `ubicacion`, `estado`, `fecha`, `id
 (11, 'necesita arreglo', 'calle 90 norte #50 90', 'en_progreso', '2025-09-25 04:38:48', 3, 'Reporte 1758793128580', 2),
 (12, 'adadadas', 'Lat: 4.58752, Lon: -74.14088', 'abierto', '2025-11-14 21:05:19', 3, 'Reporte 1763172319387', 2),
 (13, 'asdasdsa', 'calle 50 de sur ', 'abierto', '2025-11-16 16:06:25', 18, 'Reporte 1763327185069', 1),
-(14, 'qwertyuio', 'calle 123 # 67 - 89', 'resuelto', '2025-11-16 16:21:49', 18, 'Reporte 1763328109116', 3);
+(14, 'qwertyuio', 'calle 123 # 67 - 89', 'resuelto', '2025-11-16 16:21:49', 18, 'Reporte 1763328109116', 3),
+(15, 'asdasdsadads', 'calle 999 # 99 99 ', '', '2025-11-18 19:58:44', 3, 'Reporte 1763513924069', 1),
+(16, 'sasasdadwdatgrgfgbg', 'calle 20 20 20', '', '2025-11-19 02:02:29', 3, 'Reporte 1763535749730', 3),
+(17, 'este bache es peligroso ', 'calle 200 # 30 - 80', '', '2025-11-19 02:12:26', 21, 'Reporte 1763536346353', 1);
 
 -- --------------------------------------------------------
 
@@ -237,7 +289,7 @@ INSERT INTO `usuarios` (`id`, `nombre`, `apellido`, `documento`, `correo`, `tele
 (11, 'Miguel', 'Parados', '3123122313', 'miguel@gmail.com', NULL, '$2b$10$tkVe6dm3dntEyDCNCQUqoe3UtVf4KfyDmgdlOSKsbf.iDmwNChy3u', 1, NULL, 'activo', 0, NULL, NULL),
 (18, 'asdasdas', 'adsasdasd', '1233223', 'esteban@gmail.com', '', '$2b$10$QBtqzhxcGznWVQ9fxZX5yuaTyRTC..1dnLE5TbuLwzfsrxC0lo0Ry', 2, NULL, 'activo', 0, NULL, NULL),
 (20, 'Jhon', 'Godoy', '31231232', 'giovannyurigod655@gmail.com', NULL, '$2b$10$yNIsjJWrzqGNTB7zDyWGPeLkYyZWnbLrhcAAu6DDbxfuvzDVqiD7a', 2, NULL, 'activo', 0, '2025-11-03 15:20:15', NULL),
-(21, 'Jhon', 'Aaasdsad', '123456', 'adjasdaskk@gmail.com', NULL, '$2b$10$1L6S2rPiMKuXgk3titTJ/uaGrkR2rhwS5MoN5C7QHSGkwvC1Zvq0m', 2, NULL, 'activo', 0, NULL, NULL);
+(21, 'gggggggg', 'romero', '123456', 'adjasdaskk@gmail.com', '', '$2b$10$1L6S2rPiMKuXgk3titTJ/uaGrkR2rhwS5MoN5C7QHSGkwvC1Zvq0m', 2, NULL, 'activo', 0, NULL, 'data:image/jpeg;base64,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');
 
 --
 -- Índices para tablas volcadas
@@ -281,6 +333,15 @@ ALTER TABLE `mediciones_bache`
   ADD KEY `id_reporte` (`id_reporte`);
 
 --
+-- Indices de la tabla `notificaciones`
+--
+ALTER TABLE `notificaciones`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `id_usuario` (`id_usuario`),
+  ADD KEY `id_reporte` (`id_reporte`),
+  ADD KEY `id_comentario` (`id_comentario`);
+
+--
 -- Indices de la tabla `reportes`
 --
 ALTER TABLE `reportes`
@@ -318,13 +379,13 @@ ALTER TABLE `usuarios`
 -- AUTO_INCREMENT de la tabla `archivos_reporte`
 --
 ALTER TABLE `archivos_reporte`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT de la tabla `comentarios_reportes`
 --
 ALTER TABLE `comentarios_reportes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT de la tabla `historial_estado_reporte`
@@ -345,10 +406,16 @@ ALTER TABLE `mediciones_bache`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `notificaciones`
+--
+ALTER TABLE `notificaciones`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
 -- AUTO_INCREMENT de la tabla `reportes`
 --
 ALTER TABLE `reportes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
@@ -403,6 +470,14 @@ ALTER TABLE `juntas_accion_comunal`
 --
 ALTER TABLE `mediciones_bache`
   ADD CONSTRAINT `mediciones_bache_ibfk_1` FOREIGN KEY (`id_reporte`) REFERENCES `reportes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `notificaciones`
+--
+ALTER TABLE `notificaciones`
+  ADD CONSTRAINT `notificaciones_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id`),
+  ADD CONSTRAINT `notificaciones_ibfk_2` FOREIGN KEY (`id_reporte`) REFERENCES `reportes` (`id`),
+  ADD CONSTRAINT `notificaciones_ibfk_3` FOREIGN KEY (`id_comentario`) REFERENCES `comentarios_reportes` (`id`);
 
 --
 -- Filtros para la tabla `reportes`
