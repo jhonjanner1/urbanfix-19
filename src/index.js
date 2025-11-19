@@ -9,4 +9,5 @@ root.render(
     <App />
   </React.StrictMode>
 );
-// macias es un marica
+// macias es un estupido igual q angel 
+
